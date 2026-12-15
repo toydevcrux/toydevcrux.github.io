@@ -7,7 +7,7 @@ function toggle(){
  else if(audio.error)audio.load();
  audio.play().catch(error=>{if(error.name!=='AbortError'&&audio.paused)unavailable()});
 }
-audio.onplaying=audio.onpause=sync;
+audio.onplay=audio.onplaying=audio.onpause=sync;
 audio.onerror=unavailable;
 play.onclick=sound.onclick=toggle;
 const nav=document.querySelector('nav'),main=document.querySelector('main'),button=enter.querySelector('button');
@@ -173,7 +173,7 @@ function update(){
  if(g&&!raf&&visible&&!document.hidden&&!reduce.matches)draw();
 }
 for(const btn of [button,ring,document.querySelector('#sound')])btn.addEventListener('click',connect,{capture:true});
-for(const type of ['timeupdate','playing','pause','volumechange','loadedmetadata'])song.addEventListener(type,update);
+for(const type of ['timeupdate','play','playing','pause','volumechange','loadedmetadata'])song.addEventListener(type,update);
 if('IntersectionObserver' in window)new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(!visible&&raf){cancelAnimationFrame(raf);raf=0}update()}).observe(panel);
 else visible=true;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&raf){cancelAnimationFrame(raf);raf=0}else update()});
