@@ -63,14 +63,15 @@
 @media(prefers-reduced-motion:reduce){#dust,#progress,.section:after{display:none}.hero .scroll,.hero .eyebrow{opacity:1!important}.hero>div,.bg{opacity:1!important;transform:none!important}.hero h1 img{mask-image:none!important;transform:none!important}}
 
 
-html:has(.enter:not(.hide)){overflow:hidden}
+.enter[hidden]{display:none}
+html:has(.enter:not(.hide,[hidden])){overflow:hidden}
 .enter{isolation:isolate;overflow:hidden;background:transparent!important;backdrop-filter:none}
 .enter::before,.enter::after{content:'';position:absolute;z-index:-1;left:0;width:100%;height:calc(50% + 1px);background:#030303;transition:transform 1.02s cubic-bezier(.77,0,.21,1)}
 .enter::before{top:0;background:radial-gradient(ellipse 52% 86% at 50% 100%,#141414,#030303)}.enter::after{bottom:0;background:radial-gradient(ellipse 52% 86% at 50% 0,#141414,#030303)}
 .enter.hide{opacity:1;visibility:hidden;transition:visibility 0s 1.03s}.enter.hide::before{transform:translateY(-101%)}.enter.hide::after{transform:translateY(101%)}
 .enter-ui{display:grid;justify-items:center;gap:clamp(12px,3vh,26px);transition:opacity .29s,transform .42s}
 .enter.hide .enter-ui{opacity:0;transform:scale(.95)}
-.enter-mark{width:min(235px,56vw,51svh);filter:drop-shadow(0 0 18px #fff2)}
+.enter-mark{height:auto;width:min(235px,56vw,51svh);filter:drop-shadow(0 0 18px #fff2)}
 .enter button{position:relative;border:1px solid #ffffff36;border-radius:40px;background:linear-gradient(130deg,#fff1,#fff0);min-height:46px;padding:12px 24px;overflow:hidden;box-shadow:inset 0 1px #fff1}
 .enter button:after{display:none}.enter button:before{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 20%,#fff2,transparent 80%);transform:translateX(-105%);transition:transform .7s}
 .enter button:is(:hover,:focus-visible):before{transform:translateX(105%)}.enter-hint{font-size:11px;letter-spacing:.1em;color:#aaa}

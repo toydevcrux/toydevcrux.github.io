@@ -1,13 +1,36 @@
-addEventListener('DOMContentLoaded',()=>{
-const slider=document.querySelector('#level'),music=document.querySelector('#audio'),readout=slider.nextElementSibling;
-function update(){const value=slider.value+'%';music.volume=slider.valueAsNumber/100;readout.value=value;slider.style.setProperty('--fill',value);slider.setAttribute('aria-valuetext',value)}
-slider.oninput=update;update()
-})
-
-const enter=document.querySelector('#enter'),audio=document.querySelector('#audio'),play=document.querySelector('#play'),status=document.querySelector('#status');const sound=document.querySelector('#sound');audio.volume=.15;
+const enter=document.querySelector('#enter'),audio=document.querySelector('#audio'),play=document.querySelector('#play'),status=document.querySelector('#status');const sound=document.querySelector('#sound');
 function sync(){let off=audio.paused;play.textContent=off?'▶':'Ⅱ';play.ariaLabel=off?'Play music':'Pause music';sound.textContent=off?'sound off':'sound on';sound.setAttribute('aria-pressed',String(!off))}
-function toggle(){if(audio.paused)audio.play().catch(()=>{sync();status.textContent='audio unavailable'});else audio.pause()}
-audio.onplaying=audio.onpause=sync;enter.querySelector('button').onclick=()=>{enter.classList.add('hide');toggle()};play.onclick=sound.onclick=toggle;
+function unavailable(){sync();status.textContent='audio unavailable'}
+function toggle(){
+ if(!audio.paused){audio.pause();return}
+ if(!audio.hasAttribute('src'))audio.src=audio.dataset.src;
+ else if(audio.error)audio.load();
+ audio.play().catch(error=>{if(error.name!=='AbortError'&&audio.paused)unavailable()});
+}
+audio.onplaying=audio.onpause=sync;
+audio.onerror=unavailable;
+play.onclick=sound.onclick=toggle;
+const nav=document.querySelector('nav'),main=document.querySelector('main'),button=enter.querySelector('button');
+// Enable the modal only after its close handler exists. The bare document stays navigable.
+button.onclick=()=>{
+ enter.classList.add('hide');enter.inert=true;
+ nav.inert=main.inert=false;
+ nav.querySelector('.logo').focus({preventScroll:true});
+ toggle();
+};
+nav.inert=main.inert=true;
+enter.hidden=false;
+button.focus({preventScroll:true});
+const slider=document.querySelector('#level'),readout=slider.nextElementSibling;
+function setVolume(){
+ const value=slider.value+'%';
+ audio.volume=slider.valueAsNumber/100;
+ readout.value=value;
+ slider.style.setProperty('--fill',value);
+ slider.setAttribute('aria-valuetext',value);
+}
+slider.oninput=setVolume;
+setVolume();
 
 const menu=document.querySelector('.navlinks'),menuLinks=[...menu.querySelectorAll('a')],indicator=menu.querySelector('.nav-indicator');
 function aimTab(link){indicator.style.left=link.offsetLeft+'px';indicator.style.width=link.offsetWidth+'px'}
@@ -98,7 +121,7 @@ for(const title of document.querySelectorAll('#world h2,#links h2')){
  const words=title.textContent.split(' ');title.replaceChildren();
  words.forEach((word,i)=>{const span=document.createElement('span');span.className='beat';span.textContent=word;if(i)title.append(' ');title.append(span)})
 }
-if(!('IntersectionObserver' in window))return;
+if(!('IntersectionObserver' in window)||!Element.prototype.animate)return;
 const observer=new IntersectionObserver(entries=>{
  let delay=0;
  for(const entry of entries){
@@ -118,12 +141,11 @@ document.querySelectorAll('.section,.num,h2,.story p,#world .copy,.world,.link,.
 reduce.onchange=()=>{if(reduce.matches){for(const anim of document.getAnimations())if(anim.effect?.target?.closest('main')&&!anim.animationName)anim.cancel()}else schedule()};
 })();
 (()=>{
-const gate=document.querySelector('#enter'),button=gate.querySelector('button'),song=document.querySelector('#audio'),panel=document.querySelector('.music'),meta=panel.querySelector('#status'),ring=panel.querySelector('button'),canvas=panel.querySelector('canvas'),g=canvas.getContext('2d');
-gate.querySelector('img').src=document.querySelector('.hero h1 img').src;
+const song=audio,meta=status,ring=play,panel=document.querySelector('.music'),canvas=panel.querySelector('canvas'),g=canvas.getContext('2d');
 const reduce=matchMedia('(prefers-reduced-motion:reduce)');
 let ac,analyser,raf=0,visible=false;
 function connect(){
- if(!window.AudioContext)return;
+ if(!window.AudioContext||!g)return;
  try{
   if(!ac){ac=new AudioContext();analyser=ac.createAnalyser();analyser.fftSize=1024;analyser.smoothingTimeConstant=.78;
    const source=ac.createMediaElementSource(song);source.connect(ac.destination);source.connect(analyser)}
@@ -148,12 +170,12 @@ function update(){
  ring.style.setProperty('--played',progress*100+'%');
  const label=(song.paused?'paused':'playing')+' · '+Math.round(song.volume*100)+'%';
  if(!song.error&&meta.textContent!==label)meta.textContent=label;
- if(!raf&&visible&&!document.hidden&&!reduce.matches)draw();
+ if(g&&!raf&&visible&&!document.hidden&&!reduce.matches)draw();
 }
 for(const btn of [button,ring,document.querySelector('#sound')])btn.addEventListener('click',connect,{capture:true});
-button.addEventListener('click',()=>{gate.inert=true;document.querySelector('nav').inert=false;document.querySelector('main').inert=false;document.querySelector('nav .logo').focus({preventScroll:true})});
 for(const type of ['timeupdate','playing','pause','volumechange','loadedmetadata'])song.addEventListener(type,update);
-new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(!visible&&raf){cancelAnimationFrame(raf);raf=0}update()}).observe(panel);
+if('IntersectionObserver' in window)new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(!visible&&raf){cancelAnimationFrame(raf);raf=0}update()}).observe(panel);
+else visible=true;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&raf){cancelAnimationFrame(raf);raf=0}else update()});
 reduce.addEventListener('change',()=>{if(reduce.matches&&raf){cancelAnimationFrame(raf);raf=0}update()});update();
 })()
