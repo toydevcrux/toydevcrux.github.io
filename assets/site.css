@@ -81,7 +81,7 @@ html:has(.enter:not(.hide,[hidden])){overflow:hidden}
 .music .track-meta{font-size:14px}.track-meta strong{font-weight:500}.track-meta span{font-size:12px;color:#aaa;font-variant-numeric:tabular-nums}
 .music .spectrum{position:static;z-index:auto;width:100%;height:42px;display:block}
 @media(max-width:520px){.music{padding:12px;gap:10px;grid-template-columns:52px minmax(0,1fr) 30%}.music .track-meta{font-size:13px}}
-@media(prefers-reduced-motion:reduce){.enter.hide{transition:none}.music .spectrum{display:none}.music{grid-template-columns:52px 1fr}}
+@media(prefers-reduced-motion:reduce){.enter.hide,.enter::before,.enter::after{transition:none}.music .spectrum{display:none}.music{grid-template-columns:52px 1fr}}
 
 
 .volume{display:flex;align-items:center;padding:0 13px 0 0;border-radius:32px;background:linear-gradient(145deg,#dbe4ff26,#95aaff0c 52%,#ffffff12);border:1px solid #dce5ff40;box-shadow:inset 0 1px 1px #fff4,inset 0 -1px 2px #b3c6ff20,0 5px 22px #0006;backdrop-filter:blur(22px) saturate(145%);-webkit-backdrop-filter:blur(22px) saturate(145%);color:#f5f7ff}
