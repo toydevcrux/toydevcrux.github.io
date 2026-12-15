@@ -107,7 +107,7 @@ const observer=new IntersectionObserver(entries=>{
 },{threshold:0});
 document.querySelectorAll('.section,.num,h2,.story p,#world .copy,.world,.link,.music,footer').forEach(el=>observer.observe(el));
 reduce.onchange=()=>{if(reduce.matches){for(const anim of document.getAnimations())if(anim.effect?.target?.closest('main')&&!anim.animationName)anim.cancel()}else schedule()};
-})()
+})();
 (()=>{
 const gate=document.querySelector('#enter'),button=gate.querySelector('button'),song=document.querySelector('#audio'),panel=document.querySelector('.music'),meta=panel.querySelector('#status'),ring=panel.querySelector('button'),canvas=panel.querySelector('canvas'),g=canvas.getContext('2d');
 gate.querySelector('img').src=document.querySelector('.hero h1 img').src;
