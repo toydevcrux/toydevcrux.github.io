@@ -1,5 +1,5 @@
 const enter=document.querySelector('#enter'),audio=document.querySelector('#audio'),play=document.querySelector('#play'),status=document.querySelector('#status');const sound=document.querySelector('#sound');
-function sync(){let off=audio.paused;play.textContent=off?'▶':'Ⅱ';play.ariaLabel=off?'Play music':'Pause music';sound.textContent=off?'sound off':'sound on';sound.setAttribute('aria-pressed',String(!off))}
+function sync(){const off=audio.paused;play.textContent=off?'▶':'Ⅱ';play.ariaLabel=off?'Play music':'Pause music';sound.textContent=off?'play music':'pause music'}
 function unavailable(){sync();status.textContent='audio unavailable'}
 function toggle(){
  if(!audio.paused){audio.pause();return}
@@ -10,17 +10,30 @@ function toggle(){
 audio.onplay=audio.onplaying=audio.onpause=sync;
 audio.onerror=unavailable;
 play.onclick=sound.onclick=toggle;
-const nav=document.querySelector('nav'),main=document.querySelector('main'),button=enter.querySelector('button');
+const nav=document.querySelector('nav'),main=document.querySelector('main'),entryButtons=[...enter.querySelectorAll('button')];
 // Enable the modal only after its close handler exists. The bare document stays navigable.
-button.onclick=()=>{
+function enterSite(event){
  enter.classList.add('hide');enter.inert=true;
  nav.inert=main.inert=false;
  nav.querySelector('.logo').focus({preventScroll:true});
- toggle();
-};
+ if(event.currentTarget.dataset.sound!=='off')toggle();
+ requestAnimationFrame(()=>{
+  const target=sections.find(([link])=>link.hash===location.hash)?.[1];
+  target?.scrollIntoView({behavior:'instant'});
+  measureMenu();
+ });
+}
+entryButtons.forEach(button=>button.addEventListener('click',enterSite));
+enter.addEventListener('keydown',event=>{
+ const [first,last]=entryButtons;
+ if(event.key==='Escape'&&first!==last){event.preventDefault();last.click()}
+ else if(event.key==='Tab'&&document.activeElement===(event.shiftKey?first:last)){
+  event.preventDefault();(event.shiftKey?last:first).focus();
+ }
+});
 nav.inert=main.inert=true;
 enter.hidden=false;
-button.focus({preventScroll:true});
+entryButtons[0].focus({preventScroll:true});
 const slider=document.querySelector('#level'),readout=slider.nextElementSibling;
 function setVolume(){
  const value=slider.value+'%';
@@ -43,20 +56,23 @@ menu.onpointerup=e=>{if(menu.hasPointerCapture(e.pointerId))point(e)?.click()};
 menu.onlostpointercapture=()=>{menu.classList.remove('is-pressing');menuLinks.forEach(a=>a.classList.remove('is-under'));aimTab(menu.querySelector('.active'))};
 const sections=menuLinks.map(link=>[link,document.querySelector(link.hash)]);let sectionTops=[],menuFrame=0;
 function measureMenu(){sectionTops=sections.map(([link,section])=>[link,section?.offsetTop??Infinity]);syncMenu()}
-function syncMenu(){menuFrame=0;let active=menuLinks[0],line=scrollY+innerHeight*.38;for(const [link,top] of sectionTops)if(top<=line)active=link;if(!active.classList.contains('active'))setActive(active);else aimTab(active)}
+function syncMenu(){menuFrame=0;let active=menuLinks[0],line=scrollY+Math.max(innerHeight*.38,nav.getBoundingClientRect().bottom+12);for(const [link,top] of sectionTops)if(top<=line)active=link;if(!active.classList.contains('active'))setActive(active);else aimTab(active)}
 function scheduleMenu(){if(!menuFrame&&!pendingTab)menuFrame=requestAnimationFrame(syncMenu)}
-let pendingTab=null;
+let pendingTab=null,tabTimer;
+function selectTab(link){pendingTab=link;setActive(link);clearTimeout(tabTimer);tabTimer=setTimeout(()=>{pendingTab=null;syncMenu()},1300)}
+addEventListener('hashchange',()=>{const link=menuLinks.find(item=>item.hash===location.hash);if(link)selectTab(link)});
 menu.style.fontSize='14px';menu.style.fontWeight='500';
-menuLinks.forEach(link=>link.addEventListener('click',()=>{pendingTab=link;setActive(link);clearTimeout(menu.timer);menu.timer=setTimeout(()=>{pendingTab=null;syncMenu()},1300)}));
+menuLinks.forEach(link=>link.addEventListener('click',()=>selectTab(link)));
 addEventListener('scroll',scheduleMenu,{passive:true});
 addEventListener('scrollend',()=>{pendingTab=null;syncMenu()});
 addEventListener('resize',measureMenu);requestAnimationFrame(measureMenu);document.fonts.ready.then(measureMenu);
 const c=document.querySelector('#snow'),x=c.getContext('2d'),snowMotion=matchMedia('(prefers-reduced-motion: reduce)');let flakes=[],snowFrame=0,snowLast=0;
 function size(){if(flakes.length&&c.width===innerWidth&&c.height===innerHeight)return;c.width=innerWidth;c.height=innerHeight;flakes=Array.from({length:Math.min(90,innerWidth/10)},()=>({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.8+.4,s:Math.random()*.45+.15,d:Math.random()-.5}));}
-function snowStart(){if(!snowFrame&&!document.hidden&&!snowMotion.matches){snowLast=0;snowFrame=requestAnimationFrame(draw)}}
+function snowStart(){if(!snowFrame&&enter.inert&&!document.hidden&&!snowMotion.matches){snowLast=0;snowFrame=requestAnimationFrame(draw)}}
 function snowStop(){if(snowFrame)cancelAnimationFrame(snowFrame);snowFrame=0;}
-function draw(now){snowFrame=0;if(document.hidden||snowMotion.matches)return;const step=snowLast?Math.min(2,(now-snowLast)/16.667):1;snowLast=now;x.clearRect(0,0,c.width,c.height);x.fillStyle='#fff';for(const f of flakes){x.globalAlpha=.2+f.r/4;x.beginPath();x.arc(f.x,f.y,f.r,0,7);x.fill();f.y+=f.s*step;f.x+=f.d*.15*step;if(f.y>c.height+3){f.y=-3;f.x=Math.random()*c.width}}snowFrame=requestAnimationFrame(draw)}
-addEventListener('resize',size);document.addEventListener('visibilitychange',()=>document.hidden?snowStop():snowStart());snowMotion.addEventListener('change',()=>snowMotion.matches?snowStop():snowStart());size();snowStart();
+function draw(now){snowFrame=0;if(document.hidden||snowMotion.matches)return;const step=snowLast?Math.min(2,(now-snowLast)/16.667):1;snowLast=now;x.clearRect(0,0,c.width,c.height);x.fillStyle='#fff';for(const f of flakes){x.globalAlpha=.08+f.r/10;x.beginPath();x.arc(f.x,f.y,f.r*.72,0,7);x.fill();f.y+=f.s*step;f.x+=f.d*.15*step;if(f.y>c.height+3){f.y=-3;f.x=Math.random()*c.width}}snowFrame=requestAnimationFrame(draw)}
+addEventListener('resize',size);document.addEventListener('visibilitychange',()=>document.hidden?snowStop():snowStart());snowMotion.addEventListener('change',()=>snowMotion.matches?snowStop():snowStart());size();
+entryButtons.forEach(button=>button.addEventListener('click',snowStart,{once:true}));
 
 (()=>{
 const q=s=>document.querySelector(s), hero=q('.hero'),cover=q('.hero>div'),logo=q('.hero h1 img'),bg=q('.bg'),bar=q('#progress'),dust=q('#dust'),ctx=dust.getContext('2d');
@@ -104,7 +120,7 @@ function paint(now){
  dissolve(Math.max((1-intro)**1.55,clamp(t/.55)));
 }
 if(logo.complete)sample();else logo.addEventListener('load',sample,{once:true});
-q('#enter button').addEventListener('click',()=>{started=performance.now()+330;schedule()});
+entryButtons.forEach(button=>button.addEventListener('click',()=>{started=performance.now()+330;schedule()}));
 addEventListener('scroll',schedule,{passive:true});addEventListener('resize',measure);document.addEventListener('visibilitychange',()=>{if(document.hidden&&frame){cancelAnimationFrame(frame);frame=0}else schedule()});document.fonts.ready.then(measure);
 for(const el of document.querySelectorAll('.hero,.world')){
  el.onpointermove=e=>{
@@ -172,7 +188,7 @@ function update(){
  if(!song.error&&meta.textContent!==label)meta.textContent=label;
  if(g&&!raf&&visible&&!document.hidden&&!reduce.matches)draw();
 }
-for(const btn of [button,ring,document.querySelector('#sound')])btn.addEventListener('click',connect,{capture:true});
+for(const btn of [entryButtons[0],ring,sound])btn.addEventListener('click',connect,{capture:true});
 for(const type of ['timeupdate','play','playing','pause','volumechange','loadedmetadata'])song.addEventListener(type,update);
 if('IntersectionObserver' in window)new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(!visible&&raf){cancelAnimationFrame(raf);raf=0}update()}).observe(panel);
 else visible=true;
